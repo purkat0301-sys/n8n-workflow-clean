@@ -1,0 +1,6 @@
+{
+  "shots": [
+    {"output": "docs/check.svg", "command": ["n8n-workflow-clean", "examples/lead-router.raw.json", "--check"], "expect_exit": 1, "cols": 110},
+    {"output": "docs/clean.svg", "command": ["n8n-workflow-clean", "examples/lead-router.clean.json", "--check"], "cols": 60}
+  ]
+}

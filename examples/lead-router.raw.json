@@ -1,0 +1,45 @@
+{
+  "id": "Q9xT2mHk4",
+  "name": "Lead router",
+  "active": true,
+  "versionId": "b0a8d0f2-5d6e-4d6a-a3c5-0f0d4f4e9c11",
+  "meta": {"instanceId": "5f1c2f8d3a7e4b6c9d0e1f2a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e", "templateCredsSetupCompleted": true},
+  "nodes": [
+    {
+      "id": "n1",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "7c0d6a3e-2f4b-4c58-9a1e-5d3b8f6e0a42",
+      "parameters": {"path": "new-lead", "httpMethod": "POST"}
+    },
+    {
+      "id": "n2",
+      "name": "Enrich",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [220, 0],
+      "parameters": {
+        "url": "https://api.enrich.example/v1/person",
+        "sendHeaders": true,
+        "headerParameters": {"parameters": [{"name": "Authorization", "value": "Bearer 8f3a91c4d7e25b60a1f93c8e47d20b5a"}, {"name": "Accept", "value": "application/json"}]}
+      }
+    },
+    {
+      "id": "n3",
+      "name": "Notify",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [440, 0],
+      "parameters": {"channel": "#sales", "text": "={{ $json.name }} just signed up"},
+      "credentials": {"slackApi": {"id": "81", "name": "Sales Slack"}}
+    }
+  ],
+  "connections": {
+    "Webhook": {"main": [[{"node": "Enrich", "type": "main", "index": 0}]]},
+    "Enrich": {"main": [[{"node": "Notify", "type": "main", "index": 0}]]}
+  },
+  "pinData": {"Webhook": [{"json": {"name": "Ada Example", "email": "ada@example.org"}}]},
+  "staticData": {"global": {"lastLeadId": 4811}}
+}
