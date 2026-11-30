@@ -4,7 +4,7 @@ gitleaks decides what counts as a finding; we never label anything. The same
 corpus of workflows is scanned before and after cleaning, and only aggregate
 counts are printed. The corpus itself is never copied into this repository.
 
-  python eval/run_eval.py --corpus DIR --gitleaks PATH [--skip STEPS] [--scratch DIR]
+  python eval/run_eval.py --corpus DIR --gitleaks PATH [--skip STEPS] [--scrub-pin-data] [--scratch DIR]
 
 Besides the gitleaks counts it checks three properties on every workflow:
   structure    node names, types and the connections object are unchanged
@@ -43,6 +43,7 @@ def main() -> int:
     ap.add_argument("--gitleaks", required=True)
     ap.add_argument("--scratch", type=Path, default=None)
     ap.add_argument("--skip", default="", help="comma-separated steps to skip, to attribute the effect to one step")
+    ap.add_argument("--scrub-pin-data", action="store_true", help="keep pinned data and mask it instead of removing it")
     ap.add_argument("--keep", action="store_true", help="keep the cleaned copy for inspection")
     a = ap.parse_args()
     skip = {x for x in a.skip.split(',') if x}
@@ -65,7 +66,7 @@ def main() -> int:
             shutil.copy(src, dst)
             continue
         total += 1
-        new, changes = clean(wf, skip)
+        new, changes = clean(wf, skip, scrub_pin_data=a.scrub_pin_data)
         if changes:
             changed += 1
             for s in {c.step for c in changes}:
@@ -73,7 +74,7 @@ def main() -> int:
         sig = lambda w: ([(n.get("name"), n.get("type")) for n in w["nodes"] if isinstance(n, dict)], w.get("connections"))
         if sig(new) != sig(wf):
             broken_structure += 1
-        if clean(new, skip)[1]:
+        if clean(new, skip, scrub_pin_data=a.scrub_pin_data)[1]:
             not_idempotent += 1
         dst.write_text(json.dumps(new, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
@@ -82,7 +83,7 @@ def main() -> int:
     if not a.keep:
         shutil.rmtree(scratch, ignore_errors=True)
     rb, ra = Counter(f["RuleID"] for f in before), Counter(f["RuleID"] for f in after)
-    print(f"skipped steps: {sorted(skip) or 'none'}")
+    print(f"skipped steps: {sorted(skip) or 'none'}" + ("   pinned data: scrubbed, not removed" if a.scrub_pin_data else ""))
     print(f"workflows: {total}   changed by clean: {changed}")
     print("workflows touched per step:", dict(steps.most_common()))
     print(f"structure changed: {broken_structure}   not idempotent: {not_idempotent}")

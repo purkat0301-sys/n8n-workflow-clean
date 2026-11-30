@@ -120,15 +120,25 @@ def _keep_scheme(value: str, placeholder: str) -> str:
     return f"{m.group(1)} {placeholder}" if m else placeholder
 
 
-def clean(wf: dict, skip: set[str] | frozenset[str] = frozenset(), placeholder: str = DEFAULT_PLACEHOLDER) -> tuple[dict, list[Change]]:
-    """Return (cleaned copy, changes). The input is not modified."""
+def clean(wf: dict, skip: set[str] | frozenset[str] = frozenset(), placeholder: str = DEFAULT_PLACEHOLDER,
+          scrub_pin_data: bool = False) -> tuple[dict, list[Change]]:
+    """Return (cleaned copy, changes). The input is not modified.
+
+    scrub_pin_data=True: the pin-data step keeps pinData and masks emails, phone numbers and
+    secrets inside it instead of removing it."""
     wf = copy.deepcopy(wf)
     changes: list[Change] = []
 
     def on(step: str) -> bool:
         return step not in skip
 
-    if on("pin-data") and "pinData" in wf:
+    if on("pin-data") and "pinData" in wf and scrub_pin_data:
+        from .pin import scrub
+        wf["pinData"], counts = scrub(wf["pinData"], placeholder, _redact_text)
+        if counts:
+            detail = ", ".join(f"{kind}s: {n}" for kind, n in sorted(counts.items()))
+            changes.append(Change("pin-data", "pinData", f"kept; masked {detail}"))
+    elif on("pin-data") and "pinData" in wf:
         pin = wf.pop("pinData")
         nodes = len(pin) if isinstance(pin, dict) else 0
         items = sum(len(v) for v in pin.values() if isinstance(v, list)) if isinstance(pin, dict) else 0

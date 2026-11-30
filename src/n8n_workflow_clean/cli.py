@@ -19,6 +19,8 @@ def build_parser() -> argparse.ArgumentParser:
     mode.add_argument("--out", type=Path, metavar="DIR", help="write cleaned copies into DIR (same file names)")
     mode.add_argument("--check", action="store_true", help="change nothing; exit 1 if any file would change (for CI and pre-commit)")
     p.add_argument("--skip", default="", help=f"comma-separated steps to skip: {', '.join(STEPS)}")
+    p.add_argument("--scrub-pin-data", action="store_true",
+                   help="keep pinned data but mask emails, phone numbers and secrets in it (instead of removing it)")
     p.add_argument("--placeholder", default=DEFAULT_PLACEHOLDER, help=f"text that replaces secrets (default: {DEFAULT_PLACEHOLDER})")
     p.add_argument("--indent", type=int, default=2, help="JSON indent for written output (default: 2)")
     p.add_argument("--quiet", "-q", action="store_true", help="do not print the list of changes")
@@ -56,6 +58,9 @@ def main(argv: list[str] | None = None) -> int:
     if bad:
         print(f"unknown step(s): {', '.join(sorted(bad))}", file=sys.stderr)
         return 2
+    if args.scrub_pin_data and "pin-data" in skip:
+        print("--scrub-pin-data needs the pin-data step; remove pin-data from --skip", file=sys.stderr)
+        return 2
     files, errors = _files(args.paths)
     explicit = {p for p in args.paths if p.is_file() or str(p) == "-"}
     workflows = []
@@ -87,7 +92,7 @@ def main(argv: list[str] | None = None) -> int:
     changed = 0
     report_to = sys.stderr if streaming else sys.stdout
     for f, obj in workflows:
-        new, changes = clean(obj, skip, args.placeholder)
+        new, changes = clean(obj, skip, args.placeholder, args.scrub_pin_data)
         text = dump(new, args.indent)
         if changes:
             changed += 1
