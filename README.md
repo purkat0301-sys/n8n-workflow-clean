@@ -44,7 +44,7 @@ Each step has a name; `--skip pin-data,active` switches steps off.
 
 | Step | What changes |
 |---|---|
-| `pin-data` | Removes `pinData` (saved sample output) |
+| `pin-data` | Removes `pinData` (saved sample output). With `--scrub-pin-data` it keeps it and masks emails, phone numbers and secrets inside |
 | `static-data` | Removes `staticData` (cursors, last-seen ids and other run state) |
 | `ids` | Removes the workflow `id`, `versionId`, `meta.instanceId`, timestamps, owner and project info, and each node's `webhookId` |
 | `credential-ids` | Keeps a credential's type and name, drops its instance-specific id |
@@ -52,6 +52,16 @@ Each step has a name; `--skip pin-data,active` switches steps off.
 | `secrets` | Replaces hard-coded secrets in node parameters with `REPLACE_ME` (`--placeholder` to change it): known token shapes, `Authorization` and `x-api-key` style header and query pairs, `apiKey`/`password`/`token` fields, `://user:password@`, and `api_key=...` in URLs and code |
 
 It does not touch node order, positions, parameters other than the secret ones, expressions or connections. Expressions (`={{ ... }}`), placeholders and short values are left alone, and cleaning an already clean file changes nothing. Every change is listed with its location and kind, never with the secret itself.
+
+## Keep sample data, without the personal data
+
+Templates often need their pinned sample output to make sense. `--scrub-pin-data` keeps it and masks what should not be shared:
+
+- emails become `email-1@example.com`, `email-2@example.com`, ... (the same address always gets the same number)
+- phone numbers become `PHONE-1`, `PHONE-2`, ...: values under phone-like keys, and `+` international numbers in text
+- token shapes, Bearer values and random-looking values under keys such as `password`, `apiKey`, `sessionKey`, `cart_token` become `REPLACE_ME`
+
+Ids, amounts, dates and other text are left as they are, so review the result before you publish: names, addresses and anything without a recognisable shape stay visible. Removing pinned data (the default) is still the safer choice.
 
 ## Use it in CI or pre-commit
 
@@ -69,14 +79,15 @@ Exit codes: `0` nothing to change, `1` `--check` found changes, `2` unreadable i
 - gitleaks reported **398** findings in the original files and **38** after cleaning (90% fewer). Cleaning with only the `secrets` step leaves 117; with only `pin-data`, 96. They remove different findings.
 - On every one of the 10,439 workflows, node names, node types and connections were identical after cleaning, and a second pass changed nothing.
 - The 38 findings that remain are listed by rule in the EVAL file. We did not review them one by one: some are free text that matches a broad scanner pattern, and some are secrets this tool misses. This is an in-sample result, because the patterns were corrected while looking at the same files; it is not a prediction for yours.
-- 49 unit tests, on Python 3.10 to 3.13.
+- With `--scrub-pin-data` (pinned data kept and masked) gitleaks reported **51** findings after cleaning instead of 38, because some pinned values have no shape this tool recognises.
+- 56 unit tests, on Python 3.10 to 3.13.
 
 ## Limits
 
 - It reads files, not a running n8n. It cannot know which credential or webhook URL is sensitive for you.
 - Secret detection is pattern based, so it misses secrets with no recognisable shape. Review the diff before you publish; `n8n-workflow-diff` is built for that.
 - Webhook paths stay as they are. A guessable or secret-looking path is a design question, not something to rewrite.
-- Cleaning pinned data also removes the sample output that some templates use to explain themselves. Use `--skip pin-data` if you want to keep it, and review it first.
+- Cleaning pinned data also removes the sample output that some templates use to explain themselves. Use `--scrub-pin-data` to keep it with emails, phone numbers and secrets masked, or `--skip pin-data` to keep it untouched, and review it first. Scrubbing does not find names, postal addresses or secrets with no recognisable shape.
 - It formats output as 2-space JSON like the n8n editor's download; the original formatting is not kept.
 
 ## Compared with other options
