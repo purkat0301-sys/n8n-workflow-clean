@@ -9,12 +9,12 @@ def wf_with_pin(pin):
 
 
 PIN = {"Fetch": [
-    {"json": {"email": "Jane.Doe@mail.invalid", "cc": "ops@example.com", "phone": "+7 (701) 555-12-34",
-              "mobileNumber": 87015551234, "id": 1234567890, "amount": 1999.5, "date": "2026-11-30",
+    {"json": {"email": "Jane.Doe@mail.invalid", "cc": "ops@example.com", "phone": "+1 (202) 555-0143",
+              "mobileNumber": 2025550199, "id": 1234567890, "amount": 1999.5, "date": "2026-11-30",
               "note": "call +44 20 7946 0958 or write to jane.doe@mail.invalid",
               "apiKey": "q8Zr2LmN0pX7vB4c", "auth": "Bearer abcdefghij0123456789xyz",
               "token_text": "key ghp_" + "a" * 36}},
-    {"json": {"email": "jane.doe@mail.invalid", "phone": "+7 701 555 12 34", "zip": "050000", "ok": True, "none": None}},
+    {"json": {"email": "jane.doe@mail.invalid", "phone": "+1 202 555 0143", "zip": "050000", "ok": True, "none": None}},
 ]}
 
 
